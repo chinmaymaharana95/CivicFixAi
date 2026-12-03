@@ -1,0 +1,426 @@
+
+/* ==============================
+   GLOBAL STYLES
+================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #f6faf7;
+    color: #18352c;
+    font-family: "DM Sans", Arial, sans-serif;
+}
+
+
+/* ==============================
+   TOP NAVIGATION BAR
+================================= */
+
+.topbar {
+    height: 76px;
+    background: white;
+    border-bottom: 1px solid #e4eee8;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 max(calc((100% - 1120px) / 2), 5%);
+}
+
+.brand {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    text-decoration: none;
+    color: #18352c;
+    font: 800 18px Manrope;
+}
+
+.brand b {
+    color: #176b55;
+}
+
+.brand small {
+    display: block;
+    font: 700 8px Arial;
+    letter-spacing: 1.4px;
+    color: #71847b;
+}
+
+.brand-icon {
+    background: #176b55;
+    color: white;
+    padding: 10px 13px;
+    border-radius: 10px;
+}
+
+.topbar nav {
+    display: flex;
+    gap: 25px;
+}
+
+.topbar a {
+    color: inherit;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+
+/* ==============================
+   MAIN CONTAINER
+================================= */
+
+.container {
+    max-width: 1120px;
+    margin: auto;
+    padding: 48px 22px;
+    min-height: calc(100vh - 130px);
+}
+
+
+/* ==============================
+   HERO SECTION
+================================= */
+
+.hero {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 55px;
+    align-items: center;
+    padding: 35px 0 65px;
+}
+
+.eyebrow {
+    color: #176b55;
+    font-size: 10px;
+    letter-spacing: 2px;
+    font-weight: 800;
+}
+
+h1 {
+    font: 800 52px/1.12 Manrope;
+    letter-spacing: -2px;
+    margin: 18px 0;
+}
+
+h1 em {
+    color: #176b55;
+    font-style: normal;
+}
+
+.hero p {
+    color: #71847b;
+    line-height: 1.8;
+    max-width: 520px;
+}
+
+.actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+
+/* ==============================
+   BUTTONS
+================================= */
+
+.btn {
+    display: inline-block;
+    border: 0;
+    border-radius: 8px;
+    padding: 13px 18px;
+    text-decoration: none;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.primary {
+    background: #176b55;
+    color: white;
+}
+
+.secondary {
+    background: white;
+    border: 1px solid #dce8e1;
+    color: #18352c;
+}
+
+.full {
+    width: 100%;
+    margin: 20px 0;
+}
+
+.small {
+    padding: 8px 10px;
+}
+
+
+/* ==============================
+   HERO CARD AND ROAD DISPLAY
+================================= */
+
+.hero-card,
+.panel {
+    background: white;
+    border: 1px solid #e3ece6;
+    border-radius: 16px;
+    padding: 25px;
+    box-shadow: 0 15px 45px #12351c0a;
+}
+
+.road {
+    height: 240px;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #66756d, #263a32);
+    display: grid;
+    place-items: center;
+    color: white;
+    font-size: 12px;
+    letter-spacing: 2px;
+    position: relative;
+}
+
+.detection {
+    position: absolute;
+    top: 52%;
+    left: 40%;
+    border: 2px solid #f0bd68;
+    padding: 12px;
+    color: #f0bd68;
+    font-size: 10px;
+}
+
+
+/* ==============================
+   FEATURES SECTION
+================================= */
+
+.features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.features article {
+    background: white;
+    border: 1px solid #e3ece6;
+    border-radius: 13px;
+    padding: 22px;
+}
+
+.features b {
+    color: #176b55;
+}
+
+.features p,
+.muted {
+    color: #71847b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+
+/* ==============================
+   LOGIN AND REGISTRATION FORMS
+================================= */
+
+.narrow {
+    max-width: 460px;
+    margin: 20px auto;
+}
+
+.wide {
+    max-width: 680px;
+}
+
+.panel h2 {
+    font: 800 24px Manrope;
+}
+
+.panel label {
+    display: block;
+    margin: 16px 0 7px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+input,
+textarea,
+select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #dce8e1;
+    border-radius: 8px;
+    font: 14px Arial;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+    outline: 2px solid #c9e5d7;
+}
+
+
+/* ==============================
+   DASHBOARD HEADER
+================================= */
+
+.pagehead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.pagehead h1 {
+    font-size: 36px;
+}
+
+
+/* ==============================
+   DASHBOARD STATISTICS
+================================= */
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.stats small {
+    color: #71847b;
+    font-weight: 700;
+}
+
+
+/* ==============================
+   COMPLAINT TABLE
+================================= */
+
+.tablewrap {
+    overflow-x: auto;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 13px;
+}
+
+td,
+th {
+    text-align: left;
+    padding: 13px;
+    border-bottom: 1px solid #e8efea;
+    white-space: nowrap;
+}
+
+th {
+    color: #71847b;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+td small {
+    display: block;
+    color: #71847b;
+    margin-top: 4px;
+}
+
+
+/* ==============================
+   INLINE STATUS UPDATE FORM
+================================= */
+
+.inline {
+    display: flex;
+    gap: 6px;
+}
+
+.inline select {
+    min-width: 120px;
+}
+
+
+/* ==============================
+   ALERT MESSAGES
+================================= */
+
+.alert {
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+}
+
+.alert.success {
+    background: #e5f4eb;
+    color: #176b55;
+}
+
+.alert.danger {
+    background: #ffebe7;
+    color: #a33f30;
+}
+
+.alert.warning {
+    background: #fff4df;
+    color: #875e1d;
+}
+
+
+/* ==============================
+   FOOTER
+================================= */
+
+footer {
+    text-align: center;
+    color: #93a29a;
+    padding: 20px;
+    border-top: 1px solid #e4eee8;
+    font-size: 11px;
+}
+
+
+/* ==============================
+   RESPONSIVE DESIGN
+================================= */
+
+@media (max-width: 720px) {
+
+    .hero {
+        grid-template-columns: 1fr;
+        gap: 25px;
+    }
+
+    h1 {
+        font-size: 40px;
+    }
+
+    .features,
+    .stats {
+        grid-template-columns: 1fr;
+    }
+
+    .topbar {
+        padding: 0 15px;
+    }
+
+    .topbar nav {
+        gap: 12px;
+    }
+
+    .container {
+        padding: 28px 15px;
+    }
+
+    .pagehead {
+        align-items: flex-start;
+        gap: 10px;
+        flex-direction: column;
+    }
+
+}

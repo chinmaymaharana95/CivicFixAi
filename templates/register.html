@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="narrow panel">
+
+    <span class="eyebrow">
+        CITIZEN REGISTRATION
+    </span>
+
+    <h2>Create Your Account</h2>
+
+    <form method="post">
+
+        <!-- Full Name -->
+        <label>Full Name</label>
+
+        <input
+            type="text"
+            name="name"
+            required
+        >
+
+        <!-- Email -->
+        <label>Email</label>
+
+        <input
+            type="email"
+            name="email"
+            required
+        >
+
+        <!-- Password -->
+        <label>
+            Password (minimum 8 characters)
+        </label>
+
+        <input
+            type="password"
+            name="password"
+            minlength="8"
+            required
+        >
+
+        <!-- Submit Button -->
+        <button class="btn primary full">
+            Create Account
+        </button>
+
+    </form>
+
+    <!-- Login Link -->
+    <p class="muted">
+        Already registered?
+
+        <a href="{{ url_for('citizen_login') }}">
+            Sign In
+        </a>
+    </p>
+
+</section>
+{% endblock %}

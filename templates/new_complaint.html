@@ -1,0 +1,218 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<section class="narrow panel wide">
+
+    <span class="eyebrow">CITIZEN PORTAL</span>
+    <h2>Submit a Road Complaint</h2>
+
+    <form method="post" enctype="multipart/form-data" id="complaintForm">
+
+        <label>Road Image (JPG, PNG or WEBP; max 8 MB)</label>
+        <input
+            type="file"
+            name="image"
+            accept=".jpg,.jpeg,.png,.webp"
+            required
+        >
+
+        <label>Location / Area</label>
+        <input
+            type="text"
+            name="location"
+            id="location"
+            placeholder="Street, area, city"
+            required
+        >
+
+        <label>Select Pothole Location on Map</label>
+        <p class="map-help">
+            Click on the map to place a marker, or use your current GPS location.
+            You can drag the marker to adjust it.
+        </p>
+
+        <div id="citizenMap"
+             style="height:400px;width:100%;border-radius:12px;margin:12px 0;">
+        </div>
+
+        <button type="button" class="btn primary" id="gpsButton">
+            Use My Current Location
+        </button>
+
+        <p id="selectedCoordinates" aria-live="polite">
+            No map location selected yet.
+        </p>
+
+        <input type="hidden" name="latitude" id="latitude" required>
+        <input type="hidden" name="longitude" id="longitude" required>
+
+        <label>Description</label>
+        <textarea name="description" rows="4" required></textarea>
+
+        <button class="btn primary full" type="submit">
+            Submit Complaint
+        </button>
+
+    </form>
+</section>
+
+<!-- Leaflet map library -->
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // Initial map view: Bengaluru. Citizens can move anywhere on the map.
+    const map = L.map("citizenMap").setView([12.9716, 77.5946], 12);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
+
+    let marker = null;
+
+    const latitudeInput = document.getElementById("latitude");
+    const longitudeInput = document.getElementById("longitude");
+    const coordinatesText = document.getElementById("selectedCoordinates");
+
+    
+async function selectLocation(lat, lng) {
+
+    latitudeInput.value = lat.toFixed(7);
+    longitudeInput.value = lng.toFixed(7);
+
+    coordinatesText.textContent =
+        "Selected coordinates: " +
+        lat.toFixed(6) + ", " + lng.toFixed(6);
+
+    if (marker) {
+        marker.setLatLng([lat, lng]);
+    } else {
+        marker = L.marker([lat, lng], {
+            draggable: true
+        }).addTo(map);
+
+        marker.bindPopup("Selected pothole location").openPopup();
+
+        marker.on("dragend", function () {
+            const position = marker.getLatLng();
+            selectLocation(position.lat, position.lng);
+        });
+    }
+
+    // Get readable address from OpenStreetMap
+    const locationInput = document.getElementById("location");
+    locationInput.value = "Finding location...";
+
+    try {
+        const url =
+            "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="
+            + encodeURIComponent(lat)
+            + "&lon="
+            + encodeURIComponent(lng)
+            + "&zoom=18&addressdetails=1";
+
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            throw new Error("Address lookup failed");
+        }
+
+        const data = await response.json();
+        const address = data.address || {};
+
+        const area =
+            address.suburb ||
+            address.neighbourhood ||
+            address.village ||
+            address.town ||
+            address.city_district ||
+            address.county ||
+            "";
+
+        const city =
+            address.city ||
+            address.town ||
+            address.village ||
+            address.county ||
+            "";
+
+        const state = address.state || "";
+
+        const readableLocation = [
+            area,
+            city,
+            state
+        ].filter((value, index, array) =>
+            value && array.indexOf(value) === index
+        ).join(", ");
+
+        locationInput.value =
+            readableLocation || data.display_name || "";
+
+        if (!locationInput.value) {
+            locationInput.placeholder = "Please enter location manually";
+        }
+
+    } catch (error) {
+        locationInput.value = "";
+        locationInput.placeholder =
+            "Address lookup failed. Enter location manually.";
+    }
+}
+
+
+    // Select a location by clicking the map.
+    map.on("click", function (event) {
+        selectLocation(event.latlng.lat, event.latlng.lng);
+    });
+
+    // Use the device's GPS location.
+    document.getElementById("gpsButton").addEventListener("click", function () {
+
+        if (!navigator.geolocation) {
+            alert("Your browser does not support GPS location.");
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            function (position) {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+
+                selectLocation(lat, lng);
+                map.setView([lat, lng], 17);
+            },
+            function (error) {
+                alert("Unable to get your location. Allow location access or select a point manually on the map.");
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 15000
+            }
+        );
+    });
+
+    // Do not submit until a map location has been selected.
+    document.getElementById("complaintForm").addEventListener("submit", function (event) {
+        if (!latitudeInput.value || !longitudeInput.value) {
+            event.preventDefault();
+            alert("Please select the pothole location on the map first.");
+        }
+    });
+
+    // Ensure the map renders correctly inside the page layout.
+    setTimeout(function () {
+        map.invalidateSize();
+    }, 200);
+});
+</script>
+
+{% endblock %}

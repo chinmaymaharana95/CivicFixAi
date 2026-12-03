@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<!-- Hero Section -->
+<section class="hero">
+
+    <div>
+
+        <span class="eyebrow">
+            AI-POWERED CIVIC REPORTING
+        </span>
+
+        <h1>
+            Better roads begin<br>
+            with <em>your report.</em>
+        </h1>
+
+        <p>
+            Report potholes in your neighbourhood.
+            CivicFix AI helps citizens submit road issues
+            and helps administrators review and prioritise repairs.
+        </p>
+
+        <div class="actions">
+
+            <a
+                class="btn primary"
+                href="{{ url_for('citizen_register') }}"
+            >
+                Create Citizen Account →
+            </a>
+
+            <a
+                class="btn secondary"
+                href="{{ url_for('admin_login') }}"
+            >
+                Admin Portal
+            </a>
+
+        </div>
+
+    </div>
+
+    <!-- Hero Image Card -->
+    <div class="hero-card">
+
+        <div class="road">
+
+            ROAD IMAGE ANALYSIS
+
+            <div class="detection">
+                POTHOLE DETECTED
+            </div>
+
+        </div>
+
+        <h3>
+            Report · Detect · Prioritise
+        </h3>
+
+        <p class="muted">
+            One platform for community road safety.
+        </p>
+
+    </div>
+
+</section>
+
+<!-- Features Section -->
+<section class="features">
+
+    <article>
+
+        <b>01</b>
+
+        <h3>Report Easily</h3>
+
+        <p>
+            Upload an image and share the location.
+        </p>
+
+    </article>
+
+    <article>
+
+        <b>02</b>
+
+        <h3>AI-Assisted Review</h3>
+
+        <p>
+            YOLOv8 can analyse images when
+            pothole-trained weights are configured.
+        </p>
+
+    </article>
+
+    <article>
+
+        <b>03</b>
+
+        <h3>Track Progress</h3>
+
+        <p>
+            Follow your complaint through resolution.
+        </p>
+
+    </article>
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="pagehead">
+
+    <div>
+        <span class="eyebrow">CITIZEN PORTAL</span>
+
+        <h1>My Complaints</h1>
+
+        <p class="muted">
+            {{ session.user_name }}
+            ·
+            {{ session.user_email }}
+        </p>
+    </div>
+
+    <a class="btn primary" href="{{ url_for('new_complaint') }}">
+        ＋ New Complaint
+    </a>
+
+</div>
+
+<!-- Complaint History -->
+<section class="panel">
+
+    <h2>Complaint History</h2>
+
+    {% if complaints %}
+
+    <div class="tablewrap">
+
+        <table>
+
+            <tr>
+                <th>Reference</th>
+                <th>Location</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Date</th>
+            </tr>
+
+            {% for c in complaints %}
+
+            <tr>
+                <td>
+                    {{ c.complaint_code }}
+                </td>
+
+                <td>
+                    {{ c.location }}
+                </td>
+
+                <td>
+                    {{ c.severity }}
+                </td>
+
+                <td>
+                    {{ c.status }}
+                </td>
+
+                <td>
+                    {{ c.created_at.strftime('%d %b %Y') }}
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <p class="muted">
+        No complaints yet. Submit your first road report.
+    </p>
+
+    {% endif %}
+
+</section>
+
+<!-- Sign Out -->
+<p>
+    <a href="{{ url_for('logout') }}">Sign Out</a>
+</p>
+
+{% endblock %}

@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}CivicFix AI{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"></head>
+<body><header class="topbar"><a class="brand" href="{{ url_for('home') }}"><span class="brand-icon">C</span><span>CivicFix <b>AI</b><small>SMARTER STREETS. SAFER CITIES.</small></span></a>
+<nav><a href="{{ url_for('home') }}">Home</a><a href="{{ url_for('citizen_login') }}">Citizen</a><a href="{{ url_for('admin_login') }}">Admin</a></nav></header>
+<main class="container">{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}{% block content %}{% endblock %}</main>
+<footer>© 2026 CivicFix AI · Community-powered road safety</footer>
+</body>
+</html>

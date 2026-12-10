@@ -80,7 +80,7 @@
 }
 
 #priorityTable {
-    min-width: 1100px;
+    min-width: 1300px;
     width: 100%;
     border-collapse: collapse;
 }
@@ -110,6 +110,24 @@
 .status-form button {
     padding: 7px 12px;
     cursor: pointer;
+}
+
+.description-cell {
+    min-width: 220px;
+    max-width: 300px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.description-cell summary {
+    cursor: pointer;
+    color: #2563eb;
+    font-weight: 600;
+}
+
+.description-cell p {
+    margin-top: 8px;
+    white-space: pre-wrap;
 }
 
 @media (max-width: 600px) {
@@ -182,6 +200,43 @@
     </div>
 </section>
 
+<!-- DASHBOARD ANALYTICS -->
+
+<section class="panel">
+    <h2>Complaint Analytics</h2>
+    <p>Visual analysis of pothole complaints and their progress.</p>
+
+    <div id="analyticsData"
+         data-severity='{{ severity_counts|tojson }}'
+         data-status='{{ status_counts|tojson }}'
+         data-monthly='{{ monthly_data|tojson }}'>
+    </div>
+
+    <div style="
+        display:grid;
+        grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+        gap:20px;
+        margin-top:20px;
+    ">
+
+        <div class="panel">
+            <h3>Severity Distribution</h3>
+            <canvas id="severityChart"></canvas>
+        </div>
+
+        <div class="panel">
+            <h3>Complaint Status</h3>
+            <canvas id="statusChart"></canvas>
+        </div>
+
+        <div class="panel">
+            <h3>Monthly Complaints</h3>
+            <canvas id="monthlyChart"></canvas>
+        </div>
+
+    </div>
+</section>
+
 <!-- MAP -->
 
 <section class="panel">
@@ -217,7 +272,7 @@
     <div class="queue-controls">
         <input type="text"
                id="searchComplaint"
-               placeholder="Search complaint or location...">
+               placeholder="Search complaint, location or description...">
 
         <select id="priorityFilter">
             <option value="all">All priorities</option>
@@ -247,6 +302,7 @@
                 <tr>
                     <th>Rank</th>
                     <th>Complaint</th>
+                    <th>Description</th>
                     <th>Location</th>
                     <th>Original Image</th>
                     <th>AI Result</th>
@@ -254,166 +310,255 @@
                     <th>Severity</th>
                     <th>Score</th>
                     <th>Status</th>
+                    <th>Duplicate Review</th>
                     <th>Update</th>
                 </tr>
             </thead>
 
-            <tbody>
-                {% for c in complaints %}
-                {% set p = priority_info[c.id] %}
+            
+<tbody>
+    {% for c in complaints %}
+    {% set p = priority_info[c.id] %}
 
-                <tr class="complaint-row"
-                    data-priority="{{ p.priority }}"
-                    data-status="{{ c.status }}"
-                    data-search="{{ (c.complaint_code ~ ' ' ~ c.location ~ ' ' ~ c.user.email)|lower }}">
+    <tr class="complaint-row"
+        data-priority="{{ p.priority }}"
+        data-status="{{ c.status }}"
+        data-search="{{ (c.complaint_code ~ ' ' ~ c.location ~ ' ' ~ c.user.email ~ ' ' ~ (c.description or '') ~ ' ' ~ (c.duplicate_status or ''))|lower }}">
 
-                    <!-- PRIORITY -->
+        <!-- PRIORITY -->
 
-                    <td>
-                        <span class="priority-badge priority-{{ p.priority }}">
-                            {{ p.priority }}
-                        </span>
-                    </td>
+        <td>
+            <span class="priority-badge priority-{{ p.priority }}">
+                {{ p.priority }}
+            </span>
+        </td>
 
-                    <!-- REFERENCE -->
+        <!-- REFERENCE -->
 
-                    <td>
-                        <strong>{{ c.complaint_code }}</strong>
-                        <br>
-                        <small>{{ c.user.email }}</small>
-                    </td>
+        <td>
+            <strong>{{ c.complaint_code }}</strong>
+            <br>
+            <small>{{ c.user.email }}</small>
+        </td>
 
-                    <!-- LOCATION -->
+        <!-- CITIZEN DESCRIPTION -->
 
-                    <td>
-                        {{ c.location }}
+        <td class="description-cell">
+            {% if c.description %}
+                <details>
+                    <summary>View Description</summary>
+                    <p>{{ c.description }}</p>
+                </details>
+            {% else %}
+                <small>No description provided</small>
+            {% endif %}
+        </td>
 
-                        {% if c.latitude is not none and c.longitude is not none %}
-                            <br>
-                            <small>{{ c.latitude }}, {{ c.longitude }}</small>
-                        {% else %}
-                            <br>
-                            <small>No map location</small>
-                        {% endif %}
-                    </td>
+        <!-- LOCATION -->
 
-                    <!-- ORIGINAL IMAGE -->
+        <td>
+            {{ c.location }}
 
-                    <td>
-                        {% if c.image_filename %}
-                            <a href="{{ url_for('static', filename='uploads/original/' ~ c.image_filename) }}"
-                               target="_blank">
-                                <img class="report-image"
-                                     src="{{ url_for('static', filename='uploads/original/' ~ c.image_filename) }}"
-                                     alt="Original pothole"
-                                     loading="lazy">
-                            </a>
-                        {% else %}
-                            No image
-                        {% endif %}
-                    </td>
+            {% if c.latitude is not none and c.longitude is not none %}
+                <br>
+                <small>{{ c.latitude }}, {{ c.longitude }}</small>
+            {% else %}
+                <br>
+                <small>No map location</small>
+            {% endif %}
+        </td>
 
-                    <!-- YOLO RESULT -->
+        <!-- ORIGINAL IMAGE -->
 
-                    <td>
-                        {% if c.result_filename %}
-                            <a href="{{ url_for('static', filename='uploads/results/' ~ c.result_filename) }}"
-                               target="_blank">
-                                <img class="report-image"
-                                     src="{{ url_for('static', filename='uploads/results/' ~ c.result_filename) }}"
-                                     alt="YOLO detection"
-                                     loading="lazy">
-                            </a>
-                        {% else %}
-                            <small>AI image unavailable</small>
-                        {% endif %}
-                    </td>
+        <td>
+            {% if c.image_filename %}
+                <a href="{{ url_for('static', filename='uploads/original/' ~ c.image_filename) }}"
+                   target="_blank">
 
-                    <!-- DETECTION -->
+                    <img class="report-image"
+                         src="{{ url_for('static', filename='uploads/original/' ~ c.image_filename) }}"
+                         alt="Original pothole"
+                         loading="lazy">
+                </a>
+            {% else %}
+                No image
+            {% endif %}
+        </td>
 
-                    <td>
-                        {{ c.detection_count }} pothole(s)
-                        <br>
-                        <small>
-                            {{ '%.0f'|format(c.confidence * 100) }}% confidence
-                        </small>
-                    </td>
+        <!-- YOLO RESULT -->
 
-                    <!-- SEVERITY -->
+        <td>
+            {% if c.result_filename %}
+                <a href="{{ url_for('static', filename='uploads/results/' ~ c.result_filename) }}"
+                   target="_blank">
 
-                    <td>
-                        <strong>{{ c.severity }}</strong>
-                    </td>
+                    <img class="report-image"
+                         src="{{ url_for('static', filename='uploads/results/' ~ c.result_filename) }}"
+                         alt="YOLO detection"
+                         loading="lazy">
+                </a>
+            {% else %}
+                <small>AI image unavailable</small>
+            {% endif %}
+        </td>
 
-                    <!-- PRIORITY SCORE -->
+        <!-- DETECTION -->
 
-                    <td>
-                        <strong class="score-value">
-                            {{ p.score }}/100
-                        </strong>
-                        <br>
+        <td>
+            {{ c.detection_count }} pothole(s)
+            <br>
+            <small>
+                {{ '%.0f'|format(c.confidence * 100) }}% confidence
+            </small>
+        </td>
 
-                        {% if p.priority == 'P1' %}
-                            <small>Critical</small>
-                        {% elif p.priority == 'P2' %}
-                            <small>High</small>
-                        {% elif p.priority == 'P3' %}
-                            <small>Low</small>
-                        {% elif p.priority == 'P4' %}
-                            <small>Needs Review</small>
-                        {% endif %}
-                    </td>
+        <!-- SEVERITY -->
 
-                    <!-- CURRENT STATUS -->
+        <td>
+            <strong>{{ c.severity }}</strong>
+        </td>
 
-                    <td>{{ c.status }}</td>
+        <!-- PRIORITY SCORE -->
 
-                    <!-- UPDATE STATUS -->
+        <td>
+            <strong class="score-value">
+                {{ p.score }}/100
+            </strong>
+            <br>
 
-                    <td>
-                        <form class="status-form"
-                              method="post"
-                              action="{{ url_for('update_status', complaint_id=c.id) }}">
+            {% if p.priority == 'P1' %}
+                <small>Critical</small>
+            {% elif p.priority == 'P2' %}
+                <small>High</small>
+            {% elif p.priority == 'P3' %}
+                <small>Low</small>
+            {% elif p.priority == 'P4' %}
+                <small>Needs Review</small>
+            {% endif %}
+        </td>
 
-                            <select name="status">
-                                <option value="Submitted"
-                                    {% if c.status == "Submitted" %}selected{% endif %}>
-                                    Submitted
-                                </option>
+        <!-- CURRENT STATUS -->
 
-                                <option value="Submitted - AI review pending"
-                                    {% if c.status == "Submitted - AI review pending" %}selected{% endif %}>
-                                    AI Review Pending
-                                </option>
+        <td>
+            {{ c.status }}
+        </td>
 
-                                <option value="Under Review"
-                                    {% if c.status == "Under Review" %}selected{% endif %}>
-                                    Under Review
-                                </option>
+        <!-- DUPLICATE REVIEW -->
 
-                                <option value="In Progress"
-                                    {% if c.status == "In Progress" %}selected{% endif %}>
-                                    In Progress
-                                </option>
+        <td>
+            {% if c.duplicate_status == "Possible duplicate" %}
 
-                                <option value="Resolved"
-                                    {% if c.status == "Resolved" %}selected{% endif %}>
-                                    Resolved
-                                </option>
-                            </select>
+                <span class="priority-badge priority-P2">
+                    Possible Duplicate
+                </span>
 
-                            <button class="btn primary small" type="submit">
-                                Save
-                            </button>
-                        </form>
-                    </td>
-                </tr>
+                <br>
 
-                {% else %}
-                <tr>
-                    <td colspan="10">No complaints submitted.</td>
-                </tr>
-                {% endfor %}
+                <small>
+                    Similar to:
+
+                    {% if c.original_complaint %}
+                        {{ c.original_complaint.complaint_code }}
+                    {% else %}
+                        Complaint not found
+                    {% endif %}
+                </small>
+
+                <form method="POST"
+                      action="{{ url_for('confirm_duplicate', complaint_id=c.id) }}"
+                      style="margin-top: 8px;">
+
+                    <button type="submit" class="btn primary small">
+                        Confirm
+                    </button>
+
+                </form>
+
+                <form method="POST"
+                      action="{{ url_for('reject_duplicate', complaint_id=c.id) }}"
+                      style="margin-top: 5px;">
+
+                    <button type="submit" class="btn small">
+                        Reject
+                    </button>
+
+                </form>
+
+            {% elif c.duplicate_status == "Confirmed duplicate" %}
+
+                <span class="priority-badge priority-P3">
+                    Confirmed Duplicate
+                </span>
+
+                {% if c.original_complaint %}
+                    <br>
+                    <small>
+                        Original:
+                        {{ c.original_complaint.complaint_code }}
+                    </small>
+                {% endif %}
+
+            {% else %}
+
+                <span>Unique</span>
+
+            {% endif %}
+        </td>
+
+        <!-- UPDATE STATUS -->
+
+        <td>
+            <form class="status-form"
+                  method="post"
+                  action="{{ url_for('update_status', complaint_id=c.id) }}">
+
+                <select name="status">
+
+                    <option value="Submitted"
+                        {% if c.status == "Submitted" %}selected{% endif %}>
+                        Submitted
+                    </option>
+
+                    <option value="Submitted - AI review pending"
+                        {% if c.status == "Submitted - AI review pending" %}selected{% endif %}>
+                        AI Review Pending
+                    </option>
+
+                    <option value="Under Review"
+                        {% if c.status == "Under Review" %}selected{% endif %}>
+                        Under Review
+                    </option>
+
+                    <option value="In Progress"
+                        {% if c.status == "In Progress" %}selected{% endif %}>
+                        In Progress
+                    </option>
+
+                    <option value="Resolved"
+                        {% if c.status == "Resolved" %}selected{% endif %}>
+                        Resolved
+                    </option>
+
+                </select>
+
+                <button class="btn primary small" type="submit">
+                    Save
+                </button>
+
+            </form>
+        </td>
+
+    </tr>
+
+    {% else %}
+
+    <tr>
+        <td colspan="12">No complaints submitted.</td>
+    </tr>
+
+    {% endfor %}
+</tbody>
+
             </tbody>
         </table>
 
@@ -430,6 +575,8 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 <!-- JINJA DATA SEPARATED FROM JAVASCRIPT -->
 
 <script type="application/json" id="reports-data">
@@ -438,6 +585,7 @@
     {
         "code": {{ c.complaint_code|tojson }},
         "location": {{ c.location|tojson }},
+        "description": {{ c.description|default('', true)|tojson }},
         "latitude": {{ c.latitude|float|tojson }},
         "longitude": {{ c.longitude|float|tojson }},
         "severity": {{ c.severity|tojson }},
@@ -551,6 +699,7 @@ document.addEventListener("DOMContentLoaded", function () {
         popup.appendChild(heading);
 
         addLine("Location", report.location);
+        addLine("Description", report.description || "No description provided");
         addLine("Priority", report.priority);
         addLine("Priority score", report.score + "/100");
         addLine("Severity", report.severity);
@@ -654,6 +803,93 @@ document.addEventListener("DOMContentLoaded", function () {
     searchInput.addEventListener("input", filterComplaints);
     priorityFilter.addEventListener("change", filterComplaints);
     statusFilter.addEventListener("change", filterComplaints);
+});
+
+
+// ---------------- DASHBOARD ANALYTICS ----------------
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const analytics = document.getElementById("analyticsData");
+
+    if (!analytics || typeof Chart === "undefined") {
+        return;
+    }
+
+    const severityData = JSON.parse(analytics.dataset.severity);
+    const statusData = JSON.parse(analytics.dataset.status);
+    const monthlyData = JSON.parse(analytics.dataset.monthly);
+
+    // SEVERITY DOUGHNUT CHART
+
+    new Chart(document.getElementById("severityChart"), {
+        type: "doughnut",
+        data: {
+            labels: Object.keys(severityData),
+            datasets: [{
+                data: Object.values(severityData)
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: "bottom"
+                }
+            }
+        }
+    });
+
+    // COMPLAINT STATUS BAR CHART
+
+    new Chart(document.getElementById("statusChart"), {
+        type: "bar",
+        data: {
+            labels: Object.keys(statusData),
+            datasets: [{
+                label: "Number of Complaints",
+                data: Object.values(statusData)
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+    });
+
+    // MONTHLY COMPLAINT LINE CHART
+
+    new Chart(document.getElementById("monthlyChart"), {
+        type: "line",
+        data: {
+            labels: monthlyData.map(item => item.label),
+            datasets: [{
+                label: "Monthly Complaints",
+                data: monthlyData.map(item => item.count),
+                tension: 0.3,
+                fill: false
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+    });
+
 });
 
 </script>

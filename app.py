@@ -2,6 +2,7 @@
 import os
 import uuid
 import hashlib
+import math
 from datetime import datetime
 from functools import wraps
 
@@ -58,8 +59,6 @@ def valid_image(filename):
 # -------------------- FILE CLEANUP --------------------
 
 def delete_uploaded_image(filepath):
-    """Safely delete an uploaded image if it exists."""
-
     try:
         if filepath and os.path.isfile(filepath):
             os.remove(filepath)
@@ -68,12 +67,9 @@ def delete_uploaded_image(filepath):
 
 
 def delete_result_image(result_filename):
-    """Delete a YOLO result image safely."""
-
     if not result_filename:
         return
 
-    # Prevent directory traversal
     safe_filename = os.path.basename(result_filename)
 
     result_path = os.path.join(
@@ -88,14 +84,18 @@ def delete_result_image(result_filename):
 
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
+
     name = db.Column(db.String(120), nullable=False)
+
     email = db.Column(
         db.String(255),
         unique=True,
         nullable=False,
         index=True
     )
+
     password_hash = db.Column(db.String(255), nullable=False)
+
     created_at = db.Column(
         db.DateTime,
         default=datetime.utcnow,
@@ -171,9 +171,31 @@ class Complaint(db.Model):
         index=True
     )
 
+    # LOCATION-BASED DUPLICATE DETECTION
+
+    duplicate_of_id = db.Column(
+        db.Integer,
+        db.ForeignKey("complaint.id"),
+        nullable=True,
+        index=True
+    )
+
+    duplicate_status = db.Column(
+        db.String(30),
+        default="Unique",
+        nullable=False
+    )
+
     user = db.relationship(
         "User",
         backref=db.backref("complaints", lazy=True)
+    )
+
+    original_complaint = db.relationship(
+        "Complaint",
+        remote_side=[id],
+        foreign_keys=[duplicate_of_id],
+        backref="duplicate_reports"
     )
 
 
@@ -204,19 +226,79 @@ def admin_required(fn):
     return wrapper
 
 
+# -------------------- LOCATION DUPLICATE DETECTION --------------------
+
+def calculate_distance_m(lat1, lon1, lat2, lon2):
+    """
+    Calculate distance between two GPS coordinates in metres.
+    Uses the Haversine formula.
+    """
+
+    earth_radius = 6371000
+
+    lat1 = math.radians(float(lat1))
+    lon1 = math.radians(float(lon1))
+    lat2 = math.radians(float(lat2))
+    lon2 = math.radians(float(lon2))
+
+    difference_lat = lat2 - lat1
+    difference_lon = lon2 - lon1
+
+    a = (
+        math.sin(difference_lat / 2) ** 2
+        + math.cos(lat1)
+        * math.cos(lat2)
+        * math.sin(difference_lon / 2) ** 2
+    )
+
+    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+    return earth_radius * c
+
+
+def find_nearby_complaint(latitude, longitude, radius=20):
+    """
+    Find the nearest existing complaint within the given radius.
+
+    Only GPS-tagged complaints are considered.
+    Existing possible duplicates are also considered as candidates.
+    """
+
+    if latitude is None or longitude is None:
+        return None
+
+    complaints = (
+        Complaint.query
+        .filter(
+            Complaint.latitude.isnot(None),
+            Complaint.longitude.isnot(None)
+        )
+        .order_by(Complaint.created_at.asc())
+        .all()
+    )
+
+    nearest_complaint = None
+    nearest_distance = radius
+
+    for complaint in complaints:
+
+        distance = calculate_distance_m(
+            latitude,
+            longitude,
+            complaint.latitude,
+            complaint.longitude
+        )
+
+        if distance <= nearest_distance:
+            nearest_distance = distance
+            nearest_complaint = complaint
+
+    return nearest_complaint
+
+
 # -------------------- SMART PRIORITY CALCULATION --------------------
 
 def calculate_priority(complaint):
-    """
-    Calculate a weighted pothole priority score from 0 to 100.
-
-    Severity        = 50%
-    Detection count = 20%
-    Confidence      = 10%
-    Complaint age   = 20%
-    """
-
-    # 1. Severity score
 
     severity_values = {
         "High": 100,
@@ -229,21 +311,15 @@ def calculate_priority(complaint):
         complaint.severity, 0
     )
 
-    # 2. Detection count score
-
     detection_score = min(
         (complaint.detection_count or 0) / 5,
         1
     ) * 100
 
-    # 3. YOLO confidence score
-
     confidence_score = min(
         max(complaint.confidence or 0, 0),
         1
     ) * 100
-
-    # 4. Complaint age score
 
     now = datetime.utcnow()
     created = complaint.created_at or now
@@ -255,16 +331,12 @@ def calculate_priority(complaint):
 
     age_score = min(age_hours / 72, 1) * 100
 
-    # Weighted total
-
     total_score = (
         severity_score * 0.50
         + detection_score * 0.20
         + confidence_score * 0.10
         + age_score * 0.20
     )
-
-    # Priority classification
 
     if complaint.severity == "Needs review":
         priority = "P4"
@@ -499,8 +571,6 @@ def new_complaint():
 
         result = analyse_image(saved_path)
 
-        # Get result filename, if available
-
         result_filename = result.get("result_filename")
 
         # Reject blurry images
@@ -549,7 +619,7 @@ def new_complaint():
 
             return redirect(url_for("new_complaint"))
 
-        # Extra validation: only accept positive detections
+        # Only accept positive detections
 
         if result.get("detection_count", 0) <= 0:
 
@@ -562,6 +632,21 @@ def new_complaint():
             )
 
             return redirect(url_for("new_complaint"))
+
+        # -------- LOCATION DUPLICATE CHECK --------
+
+        nearby_complaint = find_nearby_complaint(
+            latitude,
+            longitude,
+            radius=20
+        )
+
+        if nearby_complaint:
+            duplicate_of_id = nearby_complaint.id
+            duplicate_status = "Possible duplicate"
+        else:
+            duplicate_of_id = None
+            duplicate_status = "Unique"
 
         # -------- CREATE COMPLAINT --------
 
@@ -581,7 +666,9 @@ def new_complaint():
             confidence=result.get("confidence", 0.0),
             severity=result.get("severity", "Needs review"),
             priority_score=result.get("priority_score", 0),
-            status="Submitted"
+            status="Submitted",
+            duplicate_of_id=duplicate_of_id,
+            duplicate_status=duplicate_status
         )
 
         try:
@@ -605,10 +692,18 @@ def new_complaint():
 
             return redirect(url_for("new_complaint"))
 
-        flash(
-            f"Complaint submitted successfully. Reference: {code}",
-            "success"
-        )
+        if nearby_complaint:
+            flash(
+                f"Complaint submitted. It is marked as a possible duplicate "
+                f"of {nearby_complaint.complaint_code} because it is within "
+                f"20 metres of that report. Admin will review it.",
+                "warning"
+            )
+        else:
+            flash(
+                f"Complaint submitted successfully. Reference: {code}",
+                "success"
+            )
 
         return redirect(url_for("citizen_dashboard"))
 
@@ -667,8 +762,6 @@ def admin_dashboard():
     for report in reports:
         priority_info[report.id] = calculate_priority(report)
 
-    # P1 first, followed by P2, P3 and P4
-
     priority_order = {
         "P1": 1,
         "P2": 2,
@@ -686,6 +779,8 @@ def admin_dashboard():
         )
     )
 
+    # GENERAL STATISTICS
+
     total = len(reports)
 
     resolved = sum(
@@ -694,6 +789,8 @@ def admin_dashboard():
     )
 
     open_count = total - resolved
+
+    # PRIORITY COUNTS
 
     p1_count = sum(
         1 for report in reports
@@ -715,18 +812,141 @@ def admin_dashboard():
         if priority_info[report.id]["priority"] == "P4"
     )
 
+    # SEVERITY ANALYTICS
+
+    severity_counts = {
+        "High": 0,
+        "Medium": 0,
+        "Low": 0,
+        "Needs review": 0
+    }
+
+    for report in reports:
+        severity = report.severity
+
+        if severity in severity_counts:
+            severity_counts[severity] += 1
+
+    # STATUS ANALYTICS
+
+    status_counts = {
+        "Submitted": 0,
+        "AI Review Pending": 0,
+        "Under Review": 0,
+        "In Progress": 0,
+        "Resolved": 0
+    }
+
+    for report in reports:
+        status = report.status
+
+        if status == "Submitted - AI review pending":
+            status_counts["AI Review Pending"] += 1
+        elif status in status_counts:
+            status_counts[status] += 1
+
+    # MONTHLY COMPLAINT ANALYTICS
+
+    monthly_data = {}
+
+    for report in reports:
+        if report.created_at:
+            month_key = report.created_at.strftime("%Y-%m")
+            month_label = report.created_at.strftime("%b %Y")
+
+            if month_key not in monthly_data:
+                monthly_data[month_key] = {
+                    "label": month_label,
+                    "count": 0
+                }
+
+            monthly_data[month_key]["count"] += 1
+
+    monthly_data = [
+        monthly_data[key]
+        for key in sorted(monthly_data.keys())
+    ]
+
     return render_template(
         "admin_dashboard.html",
         complaints=reports,
         priority_info=priority_info,
+
         total=total,
         open_count=open_count,
         resolved=resolved,
+
         p1_count=p1_count,
         p2_count=p2_count,
         p3_count=p3_count,
-        p4_count=p4_count
+        p4_count=p4_count,
+
+        severity_counts=severity_counts,
+        status_counts=status_counts,
+        monthly_data=monthly_data
     )
+
+
+# -------------------- CONFIRM DUPLICATE --------------------
+
+@app.route(
+    "/admin/complaint/<int:complaint_id>/confirm-duplicate",
+    methods=["POST"]
+)
+@admin_required
+def confirm_duplicate(complaint_id):
+
+    report = Complaint.query.get_or_404(complaint_id)
+
+    if not report.duplicate_of_id:
+        flash("No possible duplicate was found for this complaint.", "warning")
+        return redirect(url_for("admin_dashboard"))
+
+    original = Complaint.query.get(report.duplicate_of_id)
+
+    if not original:
+        report.duplicate_of_id = None
+        report.duplicate_status = "Unique"
+        db.session.commit()
+
+        flash("The matching complaint no longer exists.", "warning")
+        return redirect(url_for("admin_dashboard"))
+
+    report.duplicate_status = "Confirmed duplicate"
+
+    db.session.commit()
+
+    flash(
+        f"{report.complaint_code} confirmed as a duplicate of "
+        f"{original.complaint_code}.",
+        "success"
+    )
+
+    return redirect(url_for("admin_dashboard"))
+
+
+# -------------------- REJECT DUPLICATE MATCH --------------------
+
+@app.route(
+    "/admin/complaint/<int:complaint_id>/reject-duplicate",
+    methods=["POST"]
+)
+@admin_required
+def reject_duplicate(complaint_id):
+
+    report = Complaint.query.get_or_404(complaint_id)
+
+    report.duplicate_of_id = None
+    report.duplicate_status = "Unique"
+
+    db.session.commit()
+
+    flash(
+        f"Duplicate match rejected for {report.complaint_code}.",
+        "success"
+    )
+
+    return redirect(url_for("admin_dashboard"))
 
 
 # -------------------- UPDATE COMPLAINT STATUS --------------------

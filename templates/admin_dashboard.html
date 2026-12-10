@@ -430,6 +430,27 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
+<!-- JINJA DATA SEPARATED FROM JAVASCRIPT -->
+
+<script type="application/json" id="reports-data">
+[
+    {% for c in complaints if c.latitude is not none and c.longitude is not none %}
+    {
+        "code": {{ c.complaint_code|tojson }},
+        "location": {{ c.location|tojson }},
+        "latitude": {{ c.latitude|float|tojson }},
+        "longitude": {{ c.longitude|float|tojson }},
+        "severity": {{ c.severity|tojson }},
+        "status": {{ c.status|tojson }},
+        "detections": {{ c.detection_count|int|tojson }},
+        "confidence": {{ c.confidence|float|tojson }},
+        "priority": {{ priority_info[c.id].priority|tojson }},
+        "score": {{ priority_info[c.id].score|float|tojson }}
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+
 <script>
 
 // ---------------- MAP ----------------
@@ -452,22 +473,9 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     ).addTo(map);
 
-    const reports = [
-        {% for c in complaints if c.latitude is not none and c.longitude is not none %}
-        {
-            code: {{ c.complaint_code|tojson }},
-            location: {{ c.location|tojson }},
-            latitude: {{ c.latitude|float }},
-            longitude: {{ c.longitude|float }},
-            severity: {{ c.severity|tojson }},
-            status: {{ c.status|tojson }},
-            detections: {{ c.detection_count|int }},
-            confidence: {{ c.confidence|float }},
-            priority: {{ priority_info[c.id].priority|tojson }},
-            score: {{ priority_info[c.id].score|float }}
-        },
-        {% endfor %}
-    ];
+    const reports = JSON.parse(
+        document.getElementById("reports-data").textContent
+    );
 
     function createPotholeIcon(severity) {
 

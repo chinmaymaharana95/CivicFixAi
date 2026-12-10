@@ -46,9 +46,7 @@
 .priority-P3 { background: #dcfce7; color: #15803d; }
 .priority-P4 { background: #e2e8f0; color: #475569; }
 
-.score-value {
-    font-weight: 700;
-}
+.score-value { font-weight: 700; }
 
 .queue-controls {
     display: flex;
@@ -94,9 +92,7 @@
     vertical-align: middle;
 }
 
-#priorityTable th {
-    white-space: nowrap;
-}
+#priorityTable th { white-space: nowrap; }
 
 .status-form {
     display: flex;
@@ -124,7 +120,6 @@
 }
 </style>
 
-
 <!-- PAGE HEADER -->
 
 <div class="pagehead">
@@ -133,15 +128,12 @@
         <h1>Smart Pothole Management</h1>
         <p>AI-based complaint ranking and road maintenance dashboard</p>
     </div>
-
     <a href="{{ url_for('logout') }}">Sign out</a>
 </div>
-
 
 <!-- GENERAL STATISTICS -->
 
 <section class="stats">
-
     <div class="panel">
         <small>TOTAL REPORTS</small>
         <h2>{{ total }}</h2>
@@ -156,9 +148,7 @@
         <small>RESOLVED</small>
         <h2>{{ resolved }}</h2>
     </div>
-
 </section>
-
 
 <!-- PRIORITY SUMMARY -->
 
@@ -166,7 +156,6 @@
     <h2>Priority Overview</h2>
 
     <div class="priority-grid">
-
         <div class="priority-card">
             <small class="p1-text">P1 - CRITICAL</small>
             <h2>{{ p1_count }}</h2>
@@ -186,19 +175,16 @@
         </div>
 
         <div class="priority-card">
-            <small class="p4-text">P4 - REVIEW</small>
+            <small class="p4-text">P4 - NEEDS REVIEW</small>
             <h2>{{ p4_count }}</h2>
             <span class="priority-note">Manual inspection</span>
         </div>
-
     </div>
 </section>
-
 
 <!-- MAP -->
 
 <section class="panel">
-
     <h2>Reported Pothole Locations</h2>
     <p>Click a marker to see its complaint details.</p>
 
@@ -209,19 +195,16 @@
     <p id="mapReportCount"></p>
 
     <div style="display:flex;gap:15px;flex-wrap:wrap;">
-        <span>🔴 High</span>
-        <span>🟠 Medium</span>
-        <span>🟢 Low</span>
-        <span>⚫ Needs review</span>
+        <span>Red - High</span>
+        <span>Orange - Medium</span>
+        <span>Green - Low</span>
+        <span>Grey - Needs review</span>
     </div>
-
 </section>
-
 
 <!-- SMART PRIORITY QUEUE -->
 
 <section class="panel">
-
     <h2>Smart Priority Queue</h2>
 
     <p class="priority-note">
@@ -229,23 +212,19 @@
         confidence and complaint age.
     </p>
 
-
     <!-- SEARCH AND FILTER -->
 
     <div class="queue-controls">
-
-        <input
-            type="text"
-            id="searchComplaint"
-            placeholder="Search complaint or location..."
-        >
+        <input type="text"
+               id="searchComplaint"
+               placeholder="Search complaint or location...">
 
         <select id="priorityFilter">
             <option value="all">All priorities</option>
             <option value="P1">P1 - Critical</option>
             <option value="P2">P2 - High</option>
-            <option value="P3">P3 - Normal</option>
-            <option value="P4">P4 - Review</option>
+            <option value="P3">P3 - Low</option>
+            <option value="P4">P4 - Needs Review</option>
         </select>
 
         <select id="statusFilter">
@@ -258,16 +237,12 @@
             <option value="In Progress">In Progress</option>
             <option value="Resolved">Resolved</option>
         </select>
-
     </div>
-
 
     <!-- COMPLAINT TABLE -->
 
     <div class="tablewrap">
-
         <table id="priorityTable">
-
             <thead>
                 <tr>
                     <th>Rank</th>
@@ -284,17 +259,13 @@
             </thead>
 
             <tbody>
-
                 {% for c in complaints %}
-
                 {% set p = priority_info[c.id] %}
 
-                <tr
-                    class="complaint-row"
+                <tr class="complaint-row"
                     data-priority="{{ p.priority }}"
                     data-status="{{ c.status }}"
-                    data-search="{{ (c.complaint_code ~ ' ' ~ c.location ~ ' ' ~ c.user.email)|lower }}"
-                >
+                    data-search="{{ (c.complaint_code ~ ' ' ~ c.location ~ ' ' ~ c.user.email)|lower }}">
 
                     <!-- PRIORITY -->
 
@@ -304,7 +275,6 @@
                         </span>
                     </td>
 
-
                     <!-- REFERENCE -->
 
                     <td>
@@ -313,67 +283,51 @@
                         <small>{{ c.user.email }}</small>
                     </td>
 
-
                     <!-- LOCATION -->
 
                     <td>
                         {{ c.location }}
 
                         {% if c.latitude is not none and c.longitude is not none %}
-                        <br>
-                        <small>{{ c.latitude }}, {{ c.longitude }}</small>
+                            <br>
+                            <small>{{ c.latitude }}, {{ c.longitude }}</small>
                         {% else %}
-                        <br>
-                        <small>No map location</small>
+                            <br>
+                            <small>No map location</small>
                         {% endif %}
                     </td>
-
 
                     <!-- ORIGINAL IMAGE -->
 
                     <td>
                         {% if c.image_filename %}
-
-                        <a
-                            href="{{ url_for('static', filename='uploads/original/' ~ c.image_filename) }}"
-                            target="_blank"
-                        >
-                            <img
-                                class="report-image"
-                                src="{{ url_for('static', filename='uploads/original/' ~ c.image_filename) }}"
-                                alt="Original pothole"
-                                loading="lazy"
-                            >
-                        </a>
-
+                            <a href="{{ url_for('static', filename='uploads/original/' ~ c.image_filename) }}"
+                               target="_blank">
+                                <img class="report-image"
+                                     src="{{ url_for('static', filename='uploads/original/' ~ c.image_filename) }}"
+                                     alt="Original pothole"
+                                     loading="lazy">
+                            </a>
                         {% else %}
-                        No image
+                            No image
                         {% endif %}
                     </td>
-
 
                     <!-- YOLO RESULT -->
 
                     <td>
                         {% if c.result_filename %}
-
-                        <a
-                            href="{{ url_for('static', filename='uploads/results/' ~ c.result_filename) }}"
-                            target="_blank"
-                        >
-                            <img
-                                class="report-image"
-                                src="{{ url_for('static', filename='uploads/results/' ~ c.result_filename) }}"
-                                alt="YOLO detection"
-                                loading="lazy"
-                            >
-                        </a>
-
+                            <a href="{{ url_for('static', filename='uploads/results/' ~ c.result_filename) }}"
+                               target="_blank">
+                                <img class="report-image"
+                                     src="{{ url_for('static', filename='uploads/results/' ~ c.result_filename) }}"
+                                     alt="YOLO detection"
+                                     loading="lazy">
+                            </a>
                         {% else %}
-                        <small>AI image unavailable</small>
+                            <small>AI image unavailable</small>
                         {% endif %}
                     </td>
-
 
                     <!-- DETECTION -->
 
@@ -385,13 +339,11 @@
                         </small>
                     </td>
 
-
                     <!-- SEVERITY -->
 
                     <td>
                         <strong>{{ c.severity }}</strong>
                     </td>
-
 
                     <!-- PRIORITY SCORE -->
 
@@ -400,29 +352,30 @@
                             {{ p.score }}/100
                         </strong>
                         <br>
-                        <small>{{ p.label }}</small>
-                    </td>
 
+                        {% if p.priority == 'P1' %}
+                            <small>Critical</small>
+                        {% elif p.priority == 'P2' %}
+                            <small>High</small>
+                        {% elif p.priority == 'P3' %}
+                            <small>Low</small>
+                        {% elif p.priority == 'P4' %}
+                            <small>Needs Review</small>
+                        {% endif %}
+                    </td>
 
                     <!-- CURRENT STATUS -->
 
-                    <td>
-                        {{ c.status }}
-                    </td>
-
+                    <td>{{ c.status }}</td>
 
                     <!-- UPDATE STATUS -->
 
                     <td>
-
-                        <form
-                            class="status-form"
-                            method="post"
-                            action="{{ url_for('update_status', complaint_id=c.id) }}"
-                        >
+                        <form class="status-form"
+                              method="post"
+                              action="{{ url_for('update_status', complaint_id=c.id) }}">
 
                             <select name="status">
-
                                 <option value="Submitted"
                                     {% if c.status == "Submitted" %}selected{% endif %}>
                                     Submitted
@@ -447,49 +400,35 @@
                                     {% if c.status == "Resolved" %}selected{% endif %}>
                                     Resolved
                                 </option>
-
                             </select>
 
                             <button class="btn primary small" type="submit">
                                 Save
                             </button>
-
                         </form>
-
                     </td>
-
                 </tr>
 
                 {% else %}
-
                 <tr>
                     <td colspan="10">No complaints submitted.</td>
                 </tr>
-
                 {% endfor %}
-
             </tbody>
-
         </table>
 
         <p id="noMatchingReports" style="display:none;">
             No complaints match your search or filters.
         </p>
-
     </div>
-
 </section>
-
 
 <!-- LEAFLET MAP -->
 
-<link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
->
+<link rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
 
 <script>
 
@@ -497,19 +436,21 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
-    const map = L.map("adminMap").setView(
-        [12.9716, 77.5946], 11
-    );
+    const mapElement = document.getElementById("adminMap");
+
+    if (!mapElement || typeof L === "undefined") {
+        return;
+    }
+
+    const map = L.map("adminMap").setView([12.9716, 77.5946], 11);
 
     L.tileLayer(
         "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
         {
             maxZoom: 19,
-            attribution:
-                '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            attribution: '&copy; OpenStreetMap contributors'
         }
     ).addTo(map);
-
 
     const reports = [
         {% for c in complaints if c.latitude is not none and c.longitude is not none %}
@@ -528,33 +469,26 @@ document.addEventListener("DOMContentLoaded", function () {
         {% endfor %}
     ];
 
-
     function createPotholeIcon(severity) {
 
         let color = "#757575";
 
         switch (String(severity).toLowerCase()) {
-
             case "high":
                 color = "#e53935";
                 break;
-
             case "medium":
                 color = "#fb8c00";
                 break;
-
             case "low":
                 color = "#43a047";
                 break;
-
             default:
                 color = "#757575";
         }
 
         return L.divIcon({
-
             className: "pothole-marker",
-
             html: `
                 <div style="
                     background:${color};
@@ -576,34 +510,26 @@ document.addEventListener("DOMContentLoaded", function () {
                     ">!</span>
                 </div>
             `,
-
             iconSize: [38, 38],
             iconAnchor: [19, 38],
             popupAnchor: [0, -36]
-
         });
     }
-
 
     reports.forEach(function (report) {
 
         const marker = L.marker(
             [report.latitude, report.longitude],
-            {
-                icon: createPotholeIcon(report.severity)
-            }
+            { icon: createPotholeIcon(report.severity) }
         ).addTo(map);
-
 
         const popup = document.createElement("div");
 
         function addLine(label, value) {
-
             const line = document.createElement("p");
             const strong = document.createElement("strong");
 
             strong.textContent = label + ": ";
-
             line.appendChild(strong);
             line.appendChild(
                 document.createTextNode(String(value))
@@ -612,10 +538,8 @@ document.addEventListener("DOMContentLoaded", function () {
             popup.appendChild(line);
         }
 
-
         const heading = document.createElement("h3");
         heading.textContent = report.code;
-
         popup.appendChild(heading);
 
         addLine("Location", report.location);
@@ -630,16 +554,12 @@ document.addEventListener("DOMContentLoaded", function () {
         );
 
         marker.bindPopup(popup);
-
     });
-
 
     document.getElementById("mapReportCount").textContent =
         reports.length + " complaint location(s) shown on map.";
 
-
     if (reports.length > 0) {
-
         const bounds = L.latLngBounds(
             reports.map(function (report) {
                 return [report.latitude, report.longitude];
@@ -650,14 +570,11 @@ document.addEventListener("DOMContentLoaded", function () {
             padding: [30, 30],
             maxZoom: 15
         });
-
     }
-
 
     setTimeout(function () {
         map.invalidateSize();
     }, 200);
-
 });
 
 
@@ -679,7 +596,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const noResults =
         document.getElementById("noMatchingReports");
-
 
     function filterComplaints() {
 
@@ -721,18 +637,15 @@ document.addEventListener("DOMContentLoaded", function () {
             if (visible) {
                 visibleCount++;
             }
-
         });
 
         noResults.style.display =
             visibleCount === 0 ? "block" : "none";
     }
 
-
     searchInput.addEventListener("input", filterComplaints);
     priorityFilter.addEventListener("change", filterComplaints);
     statusFilter.addEventListener("change", filterComplaints);
-
 });
 
 </script>
